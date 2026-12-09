@@ -10,7 +10,7 @@ Mod de co-op local para **Crystal Project**: agrega un segundo jugador con su pr
    ```
    "<carpeta del juego>\CrystalCoop.exe" %command%
    ```
-3. Jugá normalmente. Abajo a la izquierda tiene que aparecer "CrystalCoop activo".
+3. Jugá normalmente. En el menú de pausa tiene que aparecer la opción **Co-op**.
 
 Para desinstalarlo, borrá esa línea de las opciones de lanzamiento.
 

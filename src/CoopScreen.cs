@@ -290,9 +290,9 @@ namespace CrystalCoop
 
         private static string DeviceLabel(object dev)
         {
-            if (dev == null) return "sin control";
-            if (TKeyboardDevice.IsInstanceOfType(dev)) return "teclado";
-            return "mando " + ((int)(PlayerIndex)XI_playerIndex.GetValue(dev) + 1);
+            if (dev == null) return "no device";
+            if (TKeyboardDevice.IsInstanceOfType(dev)) return "keyboard";
+            return "gamepad " + ((int)(PlayerIndex)XI_playerIndex.GetValue(dev) + 1);
         }
 
         private static string ControlLabel(string c, bool isP2)
@@ -300,14 +300,14 @@ namespace CrystalCoop
             switch (c)
             {
                 case "auto":
-                    if (!isP2) return "Automático";
+                    if (!isP2) return "Auto";
                     object d = ResolveP2Device();
-                    return d == null ? "Automático (sin mando)" : "Automático (" + DeviceLabel(d) + ")";
-                case "teclado": return "Teclado";
-                case "ninguno": return "Ninguno";
+                    return d == null ? "Auto (no gamepad)" : "Auto (" + DeviceLabel(d) + ")";
+                case "teclado": return "Keyboard";
+                case "ninguno": return "None";
                 default:
                     int n = PadNumber(c);
-                    return "Mando " + (n + 1) + (PadConnected(n) ? "" : " (desconectado)");
+                    return "Gamepad " + (n + 1) + (PadConnected(n) ? "" : " (disconnected)");
             }
         }
 
@@ -333,9 +333,11 @@ namespace CrystalCoop
             return OwnerOf(m);
         }
 
-        private static void BattleCommandSetup_Postfix(object member)
+        private static object _battleCommandWindow;
+        private static void BattleCommandSetup_Postfix(object __instance, object member)
         {
             _battleMember = member;
+            _battleCommandWindow = __instance;
         }
 
         // Input del P1 (que el juego usa para todo): en el mapa, sin el control del P2;
@@ -577,7 +579,7 @@ namespace CrystalCoop
                 begun = true;
                 const int margin = 180;
                 for (int i = 0; i < 3; i++) WinSkin(10, x, y + 42 * i, w, 42, a);
-                Text(FontSmall, "Controles", x, y, TXT * a);
+                Text(FontSmall, "Controls", x, y, TXT * a);
                 Text(FontSmall, "P1", x, y + 42, P1_COLOR * a);
                 Text(FontStandard, ControlLabel(Config.P1Control, false), x + margin, y + 42, TXT * a);
                 Text(FontSmall, "P2", x, y + 84, P2_COLOR * a);
@@ -605,16 +607,7 @@ namespace CrystalCoop
                 if (_coopScreen && _fieldMenu != null && _memberSelect != null) DrawCoopScreen(batch, px, h);
 
                 int owner = BattleInputOwner();
-                if (S != null && owner > 0)
-                {
-                    string who = NameOf(_battleMember);
-                    Text(FontStandard, "Turno de P" + owner + (who != null ? " - " + who : ""), 40, 132, PlayerColor(owner));
-                }
-
-                string badge = S != null
-                    ? "CrystalCoop activo - P2: " + DeviceLabel(ResolveP2Device()) + " - Co-op en el menú de pausa"
-                    : "CrystalCoop activo";
-                Text(FontSmall, badge, 14, h - 50, new Color(255, 220, 120));
+                if (S != null && owner > 0 && _battleCommandWindow != null) DrawTurnLabel(owner);
             }
             catch (Exception e)
             {
@@ -625,6 +618,18 @@ namespace CrystalCoop
             {
                 if (begun) { try { batch.End(); } catch { } }
             }
+        }
+
+        // "P1's turn" / "P2's turn" justo arriba del menú de acciones, con el estilo de línea del juego.
+        private static void DrawTurnLabel(int owner)
+        {
+            float a = (float)WB_visibility.GetValue(_battleCommandWindow);
+            if (a <= 0f) return;
+            int x = (int)WB_x.GetValue(_battleCommandWindow), y = (int)WB_y.GetValue(_battleCommandWindow);
+            int w = (int)WB_width.GetValue(_battleCommandWindow);
+            int ly = y - 42 - 34;
+            WinSkin(10, x, ly, w, 42, a);
+            Text(FontStandard, "P" + owner + "'s turn", x, ly, PlayerColor(owner) * a);
         }
 
         private static void DrawCoopScreen(SpriteBatch b, Texture2D px, int screenH)
