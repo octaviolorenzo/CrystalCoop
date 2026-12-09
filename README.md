@@ -4,7 +4,7 @@ Mod de co-op local para **Crystal Project**: agrega un segundo jugador con su pr
 
 ## Instalación
 
-1. Bajá `CrystalCoop.zip` desde [Releases](../../releases) y descomprimilo en la carpeta del juego, al lado de `Crystal Project.exe`.
+1. Bajá `CrystalCoop-0.7.0.zip` desde [Releases](../../releases) y descomprimilo en la carpeta del juego, al lado de `Crystal Project.exe`.
    (Steam: clic derecho en el juego > Administrar > Ver archivos locales.)
 2. En Steam, abrí las propiedades del juego > General > Opciones de lanzamiento y pegá:
    ```
