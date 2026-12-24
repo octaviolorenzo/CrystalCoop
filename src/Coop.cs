@@ -13,7 +13,7 @@ namespace CrystalCoop
     // con su propio mando. Usa la cámara del P1. No interactúa con NPCs ni combates.
     internal static partial class Coop
     {
-        private const int INPUT_MENU = 6; // InputType.Menu (Start): vuelve al lado del P1
+        private const int INPUT_MENU = 6; // InputType.Menu: Start (Escape) abre el menú; el otro botón (Y, C) trae al P2 al lado del P1
 
         private class State
         {
@@ -161,7 +161,7 @@ namespace CrystalCoop
 
             var h = new Harmony("crystalcoop");
             Post(h, M(TVoxelField, "SetupAsync", typeof(int?), typeof(Nullable<>).MakeGenericType(TPoint3), typeof(bool), typeof(bool)), nameof(SetupAsync_Postfix));
-            Post(h, M(TVoxelField, "UpdateInput", TInputState), nameof(UpdateInput_Postfix));
+            h.Patch(M(TVoxelField, "UpdateInput", TInputState), prefix: HM(nameof(UpdateInput_Prefix)), postfix: HM(nameof(UpdateInput_Postfix)));
             Post(h, M(TVoxelField, "Update"), nameof(Update_Postfix));
             Post(h, M(TVoxelField, "RenderEntityBillboards"), nameof(RenderBillboards_Postfix));
             Post(h, M(TVoxelField, "RenderEntityShadows"), nameof(RenderShadows_Postfix));
@@ -188,6 +188,25 @@ namespace CrystalCoop
             if (S != null && S.Field == __instance) S.NeedsWarp = true;
         }
 
+        // Start en el control del P2 abre el menú de pausa, como si lo apretara el P1.
+        private static void UpdateInput_Prefix(object __instance, object inputState)
+        {
+            State s = S;
+            if (s == null || s.Field != __instance) return;
+            Guard(() =>
+            {
+                if (inputState == IM_BLANK.GetValue(null)) return;
+                object dev = ResolveP2Device();
+                if (dev != null && In(ID_InputState.GetValue(dev), INPUT_MENU) && StartDown(dev))
+                    ((bool[])IS_Input.GetValue(inputState))[INPUT_MENU] = true;
+            });
+        }
+
+        private static bool StartDown(object dev) =>
+            TXInput.IsInstanceOfType(dev)
+                ? ((GamePadState)XI_currentState.GetValue(dev)).IsButtonDown(Buttons.Start)
+                : ((KeyboardState)KB_currentState.GetValue(dev)).IsKeyDown(Keys.Escape);
+
         private static void UpdateInput_Postfix(object __instance, object inputState)
         {
             State s = S;
@@ -207,7 +226,7 @@ namespace CrystalCoop
                 P_UpdateInput.Invoke(s.Player2, args);
                 E_IsInControl.SetValue(s.Entity2, !busy);
 
-                bool warp = p2State != null && ((bool[])IS_Input.GetValue(p2State))[INPUT_MENU];
+                bool warp = p2State != null && In(p2State, INPUT_MENU) && !StartDown(ResolveP2Device());
                 if (warp && !s.PrevWarpButton && !busy) s.NeedsWarp = true;
                 s.PrevWarpButton = warp;
                 UpdateMountButtons(s, p2State, busy);

@@ -22,7 +22,7 @@ namespace CrystalCoop
         private static Type TMountType;
         private static FieldInfo CF_mountedMesh, W_particleEngine, EA_player, SS_MenuState, MS_SetMountTypeFlag, SS_DataManager;
         private static FieldInfo DM_Items, DM_Abilities, Item_AbilityID, Party_Items, Party_QuestState, Q_Quintars, Q_ActiveSlot;
-        private static FieldInfo MQ_IsPresent, MQ_IsNew, MQ_Type, CQ_mountTypes, E_SwimType, E_LavaType, E_GlideForce, XI_currentState;
+        private static FieldInfo MQ_IsPresent, MQ_IsNew, MQ_Type, CQ_mountTypes, E_SwimType, E_LavaType, E_GlideForce, XI_currentState, KB_currentState;
         private static MethodInfo P_GetMountType, P_SetMountType, P_PreRender, W_GetLighting, PartE_Add;
         private static MethodInfo HA_ContainsTag, HA_GetTagValue1, HI_CanUse, Items_Quantity;
         private static ConstructorInfo Mesh_ctor;
@@ -63,6 +63,7 @@ namespace CrystalCoop
             SwimDies = Enum.Parse(E_SwimType.FieldType, "Dies");
 
             XI_currentState = F(TXInput, "_currentState");
+            KB_currentState = F(TKeyboardDevice, "_currentState");
 
             EA_player = F(TEntityAction, "_player");
             SS_MenuState = F(TSangServices, "MenuState");
