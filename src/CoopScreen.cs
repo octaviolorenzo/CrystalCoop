@@ -22,9 +22,9 @@ namespace CrystalCoop
         private static Type TKeyboardDevice, TWindowBase, TMenu, TMenuItemHeader, TWindowFieldMenu, TWindowMemberSelect;
         private static FieldInfo G_Pixel, G_ResWidth, LH_ContentLoaded, BB_Name, BB_Turn, Turn_State;
         private static FieldInfo WB_State, WB_x, WB_y, WB_width, WB_visibility, WB_Menu, Menu_Skin, Menu_Items, Skin_LineHeight, Skin_LineSpacing, MIB_OffsetY;
-        private static FieldInfo WFM_memberSelect, WFM_commandSelect, SS_SceneManager, Scene_State;
+        private static FieldInfo WFM_memberSelect, WFM_commandSelect, SS_SceneManager, Scene_State, Scene_WindowManager;
         private static PropertyInfo Menu_SelectedIndex;
-        private static MethodInfo WB_SetLink2, WB_Setup, WFM_SetIsFaded, SM_GetScene;
+        private static MethodInfo WB_SetLink2, WB_Setup, WFM_SetIsFaded, SM_GetScene, WM_GetWindow;
         private static FieldInfo CW_WinSkins, CW_MenuSkins, CW_AnimOffset, Menu_animFrame, MIB_IsSelectable;
         private static MethodInfo WinSkin_Draw, MenuSkin_Draw, Cache_Texture;
         private static object FontStandard, WS_Visible, WS_Input, WS_Inactive, SceneInactive, TurnInputInProgress, LabelNone;
@@ -88,6 +88,8 @@ namespace CrystalCoop
             SS_SceneManager = F(TSangServices, "SceneManager");
             SM_GetScene = M(tSceneManager, "GetScene", typeof(string));
             Scene_State = F(tSceneBase, "State");
+            Scene_WindowManager = F(tSceneBase, "WindowManager");
+            WM_GetWindow = M(Scene_WindowManager.FieldType, "GetWindow", typeof(string));
             Type tCWindow = T("Sang.Window.CWindow");
             CW_WinSkins = F(tCWindow, "WIN_SKINS");
             CW_MenuSkins = F(tCWindow, "MENU_SKINS");
@@ -333,6 +335,23 @@ namespace CrystalCoop
             return OwnerOf(m);
         }
 
+        // Mensajes de combate que cierra cualquiera de los dos (robo, habilidad aprendida, huida,
+        // victoria, recompensas, botín, derrota y diálogos).
+        private static readonly string[] BattleMessageWindows =
+        {
+            "WindowStealResult", "WindowLearnMonsterMagic", "WindowEscape", "WindowVictory",
+            "WindowReward", "WindowLoot", "WindowDefeat", "WindowDialog"
+        };
+
+        private static bool BattleMessageOpen()
+        {
+            object scene = SM_GetScene.Invoke(SS_SceneManager.GetValue(null), new object[] { "SceneBattle" });
+            object windows = Scene_WindowManager.GetValue(scene);
+            foreach (string name in BattleMessageWindows)
+                if (Convert.ToInt32(WB_State.GetValue(WM_GetWindow.Invoke(windows, new object[] { name }))) >= Convert.ToInt32(WS_Input)) return true;
+            return false;
+        }
+
         private static object _battleCommandWindow;
         private static void BattleCommandSetup_Postfix(object __instance, object member)
         {
@@ -341,7 +360,7 @@ namespace CrystalCoop
         }
 
         // Input del P1 (que el juego usa para todo): en el mapa, sin el control del P2;
-        // en combate, cuando elige un personaje del P2, solo con el control del P2.
+        // en combate, cuando elige un personaje, solo con el control de su dueño; si nadie elige, con los dos.
         private static bool RefreshState_Prefix(object inputState, bool isEnabled)
         {
             try
@@ -352,9 +371,11 @@ namespace CrystalCoop
 
                 object p2dev = S != null ? ResolveP2Device() : null;
                 bool inBattle = S != null && SceneActive("SceneBattle");
-                bool p2Turn = inBattle && p2dev != null && BattleInputOwner() == 2;
-                // Fuera de combate, si el P1 no puede caminar (diálogo, tienda, menú), los dos manejan la interfaz.
-                bool shareUi = S != null && p2dev != null && !inBattle && !S.FieldFree;
+                int owner = inBattle && p2dev != null && !BattleMessageOpen() ? BattleInputOwner() : 0;
+                bool p2Turn = owner == 2;
+                // Los dos manejan la interfaz si el P1 no puede caminar (diálogo, tienda, menú)
+                // o si en combate nadie está eligiendo acción (mensajes, resultados).
+                bool shareUi = S != null && p2dev != null && (inBattle ? owner == 0 : !S.FieldFree);
 
                 IS_Clear.Invoke(inputState, null);
                 if (!isEnabled) return false;

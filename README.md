@@ -4,7 +4,7 @@ Mod de co-op local para **Crystal Project**: agrega un segundo jugador con su pr
 
 ## Instalación
 
-1. Bajá `CrystalCoop-0.7.0.zip` desde [Releases](../../releases) y descomprimilo en la carpeta del juego, al lado de `Crystal Project.exe`.
+1. Bajá `CrystalCoop-0.8.0.zip` desde [Releases](../../releases) y descomprimilo en la carpeta del juego, al lado de `Crystal Project.exe`.
    (Steam: clic derecho en el juego > Administrar > Ver archivos locales.)
 2. En Steam, abrí las propiedades del juego > General > Opciones de lanzamiento y pegá:
    ```
@@ -18,6 +18,9 @@ Para desinstalarlo, borrá esa línea de las opciones de lanzamiento.
 
 - Pausa > **Co-op**: repartí los personajes entre P1 y P2 y elegí el control de cada uno.
 - **Start** en el mando del P2 lo trae al lado del P1.
+- Si el P1 monta un animal que da un NPC (rentado), el P2 monta el mismo. Termina para los dos cuando el P1 se baja.
+- Monturas propias del P2, si el grupo tiene el instrumento: **X** quintar, **LB** íbice, **RB** búho, **Back** salmón
+  (en teclado: F, Q, E y Tab). El mismo botón lo baja.
 - Solo se admiten mandos XInput (Xbox o compatibles).
 
 ## Compilar

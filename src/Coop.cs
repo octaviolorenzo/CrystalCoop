@@ -28,6 +28,10 @@ namespace CrystalCoop
             public int LastUpdateTick;
             public Vector3 PrevP1Pos;
             public bool HasPrevP1Pos;
+            public int NpcMount;      // montura que un NPC le dio al P1 (0 = ninguna)
+            public bool OnNpcMount;   // el P2 está usando esa montura
+            public bool[] PrevMountButtons = new bool[MountFamilies.Length];
+            public object Mesh2;      // MeshMountedActor propio del P2
             public bool FieldFree;    // el último frame el P1 podía caminar (sin diálogos, menús ni eventos)
         }
 
@@ -163,6 +167,7 @@ namespace CrystalCoop
             Post(h, M(TVoxelField, "RenderEntityShadows"), nameof(RenderShadows_Postfix));
             InstallInteract(game, h);
             InstallScreen(game, h);
+            InstallMounts(game, h);
             h.Patch(M(TInputManager, "RefreshState", TInputState, typeof(bool)),
                 prefix: new HarmonyMethod(typeof(Coop).GetMethod(nameof(RefreshState_Prefix), BindingFlags.Static | BindingFlags.NonPublic)));
         }
@@ -205,6 +210,7 @@ namespace CrystalCoop
                 bool warp = p2State != null && ((bool[])IS_Input.GetValue(p2State))[INPUT_MENU];
                 if (warp && !s.PrevWarpButton && !busy) s.NeedsWarp = true;
                 s.PrevWarpButton = warp;
+                UpdateMountButtons(s, p2State, busy);
                 s.InputThisFrame = true;
             });
         }
@@ -223,6 +229,8 @@ namespace CrystalCoop
                 if (S == null || S.Field != __instance || S.World != world) Create(__instance, world, p1e);
                 State s = S;
                 s.LastUpdateTick = Environment.TickCount;
+
+                CheckNpcMount(s, p1);
 
                 Vector3 pos1 = (Vector3)E_Pos.GetValue(p1e);
                 // Si el P1 se movió de golpe (puerta a otra habitación, teletransporte,
@@ -273,7 +281,7 @@ namespace CrystalCoop
             Guard(() =>
             {
                 if ((bool)E_IsInWorldBuffer.GetValue(s.Entity2))
-                    P_Render.Invoke(s.Player2, new[] { VF_camera.GetValue(__instance), s.World });
+                    WithP2Mesh(s, () => P_Render.Invoke(s.Player2, new[] { VF_camera.GetValue(__instance), s.World }));
             });
         }
 
@@ -334,7 +342,7 @@ namespace CrystalCoop
         private static void WarpToP1(State s, object p1e)
         {
             // Si el P1 está en el aire o en el agua, usamos su último punto seguro.
-            bool p1Safe = (bool)E_IsGrounded.GetValue(p1e) && !(bool)E_IsWet.GetValue(p1e);
+            bool p1Safe = (bool)E_IsGrounded.GetValue(p1e) && !(bool)E_IsWet.GetValue(p1e) || CanJoinP1(s, p1e);
             Vector3 pos1 = p1Safe ? (Vector3)E_Pos.GetValue(p1e) : (Vector3)E_LastSafePos.GetValue(p1e);
             E_MoveTo.Invoke(s.Entity2, new[] { (object)pos1, E_Facing.GetValue(p1e) });
             E_LastSafePos.SetValue(s.Entity2, pos1);
