@@ -37,7 +37,7 @@ namespace CrystalCoop
         private static object _memberSelect;    // WindowMemberSelect (tarjetas del grupo)
         private static bool _coopScreen;        // pantalla de co-op abierta
         private static int _savedIndexShift = -1;
-        private static int _ctrlRow = -1;       // -1: en las tarjetas; 0/1: fila de control del P1/P2
+        private static int _ctrlRow = -1;       // -1: en las tarjetas; 0: interruptor de co-op; 1/2: control del P1/P2
         private static object _battleMember;    // personaje que está eligiendo acción en combate
         private static string _lastP2Label;
         private static int _drawErrors;
@@ -225,6 +225,7 @@ namespace CrystalCoop
         // El juego muestra al primer transformado de todo el grupo, sea de quien sea: acá el P1 vuelve a mostrar uno suyo.
         private static void RefreshVisibleMember_Postfix(object __instance)
         {
+            if (!Config.CoopOn) return;
             State s = S;
             if (s != null && s.Player2 == __instance) return;
             try
@@ -370,6 +371,8 @@ namespace CrystalCoop
             try
             {
                 if (inputState != IM_Player1.GetValue(null)) return true;
+                UpdateToggle(isEnabled);
+                if (!Config.CoopOn) return true; // apagado: todos los controles, como en el juego original
                 if ((bool)IM_exclusive.GetValue(null)) return true;
                 if (S == null && Config.P1Control == "auto") return true;
 
@@ -469,7 +472,7 @@ namespace CrystalCoop
             WB_Setup.Invoke(_memberSelect, null);
             WB_State.SetValue(fieldMenu, WS_Visible);
             _coopScreen = true;
-            _ctrlRow = -1;
+            _ctrlRow = Config.CoopOn ? -1 : 0;
             Sound(CueSelect);
             Log.Write("Pantalla Co-op abierta.");
         }
@@ -477,13 +480,20 @@ namespace CrystalCoop
         private static bool Selectable(IList items, int i) => (bool)MIB_IsSelectable.GetValue(items[i]);
 
         // Pantalla de co-op. Tarjetas: Izq/Der/Seleccionar cambia el jugador del personaje.
-        // Abajo de la última tarjeta están las filas de control (P1, P2): Izq/Der cambia el tipo.
+        // Abajo de la última tarjeta están el interruptor de co-op y las filas de control (P1, P2): Izq/Der cambia el valor.
+        // Con el co-op apagado solo se puede usar el interruptor.
         private static bool MemberSelectUpdateInput_Prefix(object __instance, object inputState)
         {
             if (!_coopScreen || __instance != _memberSelect) return true;
             try
             {
                 if (In(inputState, IN_BACK)) { _coopScreen = false; _ctrlRow = -1; return true; }
+                if (!Config.CoopOn)
+                {
+                    _ctrlRow = 0;
+                    if (In(inputState, IN_LEFT) || In(inputState, IN_RIGHT) || In(inputState, IN_SELECT)) SetCoop(true);
+                    return false;
+                }
                 IList items = MenuItems(__instance);
                 int first = -1, last = -1;
                 for (int i = 0; i < items.Count; i++) if (Selectable(items, i)) { if (first < 0) first = i; last = i; }
@@ -492,20 +502,21 @@ namespace CrystalCoop
                 {
                     if (In(inputState, IN_UP))
                     {
-                        if (_ctrlRow == 1) _ctrlRow = 0;
+                        if (_ctrlRow > 0) _ctrlRow--;
                         else { _ctrlRow = -1; if (last >= 0) SetSelectedIndex(__instance, last); }
                         Sound(CueMove);
                     }
                     else if (In(inputState, IN_DOWN))
                     {
-                        if (_ctrlRow == 0) _ctrlRow = 1;
+                        if (_ctrlRow < 2) _ctrlRow++;
                         else { _ctrlRow = -1; if (first >= 0) SetSelectedIndex(__instance, first); }
                         Sound(CueMove);
                     }
                     else if (In(inputState, IN_LEFT) || In(inputState, IN_RIGHT) || In(inputState, IN_SELECT))
                     {
+                        if (_ctrlRow == 0) { SetCoop(false); return false; }
                         int dir = In(inputState, IN_LEFT) ? -1 : 1;
-                        if (_ctrlRow == 0) Config.P1Control = Cycle(P1ControlOptions, Config.P1Control, dir);
+                        if (_ctrlRow == 1) Config.P1Control = Cycle(P1ControlOptions, Config.P1Control, dir);
                         else Config.P2Control = Cycle(P2ControlOptions, Config.P2Control, dir);
                         Config.Save();
                         Sound(CueMove);
@@ -515,7 +526,7 @@ namespace CrystalCoop
 
                 int sel = SelectedIndex(__instance);
                 if (In(inputState, IN_DOWN) && (sel == last || last < 0)) { _ctrlRow = 0; Sound(CueMove); return false; }
-                if (In(inputState, IN_UP) && (sel == first || first < 0)) { _ctrlRow = 1; Sound(CueMove); return false; }
+                if (In(inputState, IN_UP) && (sel == first || first < 0)) { _ctrlRow = 2; Sound(CueMove); return false; }
                 if (In(inputState, IN_PAGE_LEFT) || In(inputState, IN_PAGE_RIGHT)) return false;
 
                 Array members = PartyMembers();
@@ -555,7 +566,7 @@ namespace CrystalCoop
 
         private static void RefreshP1Appearance()
         {
-            try { if (S != null) M(TPlayer, "RefreshVisibleMember").Invoke(VF_player.GetValue(S.Field), null); } catch { }
+            try { if (_field != null) M(TPlayer, "RefreshVisibleMember").Invoke(VF_player.GetValue(_field), null); } catch { }
         }
 
         private static string Cycle(string[] options, string current, int dir)
@@ -590,7 +601,7 @@ namespace CrystalCoop
             b.Draw(_cursorTex, new Vector2((int)(x - _cursorTex.Width + anim), (int)(rowY + 21 - 27)), Color.White * a);
         }
 
-        // En lugar de Oro/Región/Hogar, con el mismo estilo: Controles / P1 / P2.
+        // En lugar de Oro/Región/Hogar, con el mismo estilo: Co-op / P1 / P2 (solo Co-op si está apagado).
         private static bool PartySummaryDraw_Prefix(object __instance)
         {
             if (!_coopScreen) return true;
@@ -603,13 +614,16 @@ namespace CrystalCoop
                 G_SpriteBatchBegin.Invoke(null, null);
                 begun = true;
                 const int margin = 180;
-                for (int i = 0; i < 3; i++) WinSkin(10, x, y + 42 * i, w, 42, a);
-                Text(FontSmall, "Controls", x, y, TXT * a);
+                bool on = Config.CoopOn;
+                for (int i = 0; i < (on ? 3 : 1); i++) WinSkin(10, x, y + 42 * i, w, 42, a);
+                Text(FontSmall, "Co-op", x, y, TXT * a);
+                Text(FontStandard, (on ? "On" : "Off") + " (" + TOGGLE_HINT + ")", x + margin, y, TXT * a);
+                if (_ctrlRow >= 0) Cursor(batch, x, y + 42 * _ctrlRow, a);
+                if (!on) return false;
                 Text(FontSmall, "P1", x, y + 42, P1_COLOR * a);
                 Text(FontStandard, ControlLabel(Config.P1Control, false), x + margin, y + 42, TXT * a);
                 Text(FontSmall, "P2", x, y + 84, P2_COLOR * a);
                 Text(FontStandard, ControlLabel(Config.P2Control, true), x + margin, y + 84, TXT * a);
-                if (_ctrlRow >= 0) Cursor(batch, x, y + 42 * (1 + _ctrlRow), a);
             }
             catch (Exception e) { LogOnce(e); }
             finally { if (begun) { try { batch.End(); } catch { } } }
@@ -633,6 +647,7 @@ namespace CrystalCoop
 
                 int owner = BattleInputOwner();
                 if (S != null && owner > 0 && _battleCommandWindow != null) DrawTurnLabel(owner);
+                DrawToggleNotice();
             }
             catch (Exception e)
             {
@@ -661,6 +676,8 @@ namespace CrystalCoop
         {
             float a = (float)WB_visibility.GetValue(_memberSelect);
             if (a <= 0f) return;
+
+            if (!Config.CoopOn) return; // sin co-op no hay reparto
 
             // Botón P1/P2 al lado de cada tarjeta, con el mismo estilo de botón del menú del juego
             int mx = (int)WB_x.GetValue(_memberSelect), my = (int)WB_y.GetValue(_memberSelect), mw = (int)WB_width.GetValue(_memberSelect);

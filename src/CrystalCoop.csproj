@@ -7,7 +7,7 @@
     <RootNamespace>CrystalCoop</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>0.8.2</Version>
+    <Version>0.8.3</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>

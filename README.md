@@ -16,6 +16,7 @@ Para desinstalarlo, borrá esa línea de las opciones de lanzamiento.
 
 ## Uso
 
+- **F9**, o los dos sticks apretados (**L3+R3**) en cualquier mando: prende y apaga el co-op, también en combate. Está también en Pausa > **Co-op**.
 - Pausa > **Co-op**: repartí los personajes entre P1 y P2 y elegí el control de cada uno.
 - **Start** en el mando del P2 abre el menú de pausa, y **Y** lo trae al lado del P1 (en teclado: Escape y C).
 - Si el P1 monta un animal que da un NPC (rentado), el P2 monta el mismo. Termina para los dos cuando el P1 se baja.

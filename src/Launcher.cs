@@ -102,7 +102,8 @@ namespace CrystalCoop
     internal static class Config
     {
         public static string Path;
-        public static bool Enabled = true;
+        public static bool Enabled = true;   // false: el mod no se carga
+        public static bool CoopOn = true;    // se prende y apaga durante la partida
         // Control: "auto", "teclado", "1".."4" (mando XInput), "ninguno" (solo P2)
         public static string P1Control = "auto";
         public static string P2Control = "auto";
@@ -130,6 +131,7 @@ namespace CrystalCoop
                 switch (key)
                 {
                     case "enabled": Enabled = low != "false" && low != "0"; break;
+                    case "coopon": CoopOn = low != "false" && low != "0"; break;
                     case "p2gamepad": P2Control = NormControl(low, true); break; // versiones viejas
                     case "p1control": P1Control = NormControl(low, false); break;
                     case "p2control": P2Control = NormControl(low, true); break;
@@ -143,7 +145,7 @@ namespace CrystalCoop
                         break;
                 }
             }
-            Log.Write("Config: P1Control=" + P1Control + " P2Control=" + P2Control + " P1=" + string.Join("|", P1Members) + " P2=" + string.Join("|", P2Members) + " P1Map=" + P1Map + " P2Map=" + P2Map);
+            Log.Write("Config: CoopOn=" + CoopOn + " P1Control=" + P1Control + " P2Control=" + P2Control + " P1=" + string.Join("|", P1Members) + " P2=" + string.Join("|", P2Members) + " P1Map=" + P1Map + " P2Map=" + P2Map);
         }
 
         public static void Save()
@@ -153,7 +155,10 @@ namespace CrystalCoop
             {
                 System.IO.File.WriteAllText(Path,
                     "; Configuración de CrystalCoop. Se cambia en el juego desde Menú de pausa > Co-op.\r\n" +
+                    "; Enabled=false: el mod no se carga.\r\n" +
                     "Enabled=" + (Enabled ? "true" : "false") + "\r\n" +
+                    "; Co-op prendido o apagado. En el juego: F9, L3+R3 en un mando, o Menú de pausa > Co-op.\r\n" +
+                    "CoopOn=" + (CoopOn ? "true" : "false") + "\r\n" +
                     "; Control: auto, teclado, 1, 2, 3, 4 (número de mando) o ninguno (solo P2).\r\n" +
                     "P1Control=" + P1Control + "\r\n" +
                     "P2Control=" + P2Control + "\r\n" +

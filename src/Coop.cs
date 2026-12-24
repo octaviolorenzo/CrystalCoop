@@ -168,6 +168,7 @@ namespace CrystalCoop
             InstallInteract(game, h);
             InstallScreen(game, h);
             InstallMounts(game, h);
+            InstallToggle();
             h.Patch(M(TInputManager, "RefreshState", TInputState, typeof(bool)),
                 prefix: new HarmonyMethod(typeof(Coop).GetMethod(nameof(RefreshState_Prefix), BindingFlags.Static | BindingFlags.NonPublic)));
         }
@@ -183,6 +184,8 @@ namespace CrystalCoop
             {
                 ObserverFields.Add(__instance, null);
                 S = null; // volvimos al título: no hay co-op hasta cargar una partida
+                _field = null;
+                _keptNpcMount = 0;
             }
             Log.Write("VoxelField.SetupAsync observerMode=" + observerMode);
             if (S != null && S.Field == __instance) S.NeedsWarp = true;
@@ -237,15 +240,13 @@ namespace CrystalCoop
         private static void Update_Postfix(object __instance)
         {
             if (ObserverFields.TryGetValue(__instance, out _)) return;
+            _field = __instance;
+            if (!Config.CoopOn) return;
             Guard(() =>
             {
-                object world = VF_world.GetValue(__instance);
+                if (!EnsureP2(__instance)) return;
                 object p1 = VF_player.GetValue(__instance);
-                if (world == null || p1 == null) return;
                 object p1e = P_Entity.GetValue(p1);
-                if (!(bool)E_IsInWorldBuffer.GetValue(p1e)) return;
-
-                if (S == null || S.Field != __instance || S.World != world) Create(__instance, world, p1e);
                 State s = S;
                 s.LastUpdateTick = Environment.TickCount;
 
