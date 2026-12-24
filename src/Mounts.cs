@@ -197,8 +197,7 @@ namespace CrystalCoop
                 now[2] = input[IN_PAGE_RIGHT];
                 now[3] = input[IN_MAP];
                 object dev = ResolveP2Device();
-                if (TXInput.IsInstanceOfType(dev))
-                    now[3] |= ((GamePadState)XI_currentState.GetValue(dev)).IsButtonDown(Buttons.Back);
+                now[3] |= BackDown(dev);
             }
             bool[] prev = s.PrevMountButtons;
             s.PrevMountButtons = now;

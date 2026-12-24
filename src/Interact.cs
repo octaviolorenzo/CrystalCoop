@@ -113,7 +113,7 @@ namespace CrystalCoop
         private static void CheckForActions_Postfix(object __instance)
         {
             State s = S;
-            if (s == null || s.Player2 == null || unchecked(Environment.TickCount - s.LastUpdateTick) > 500) return;
+            if (s == null || s.Player2 == null || unchecked(GameClock - s.LastUpdateTick) > 500) return;
             Guard(() =>
             {
                 if (VF_eap.GetValue(s.Field) != __instance) return;

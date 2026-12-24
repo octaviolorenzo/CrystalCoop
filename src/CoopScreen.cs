@@ -240,7 +240,10 @@ namespace CrystalCoop
 
         // ---------------- dispositivos ----------------
 
-        private static IList DeviceList => (IList)IM_deviceList.GetValue(null);
+        private static IList DeviceList => Online.Running ? new[] { VP1, VP2 } : (IList)IM_deviceList.GetValue(null);
+
+        // Milisegundos para medir pausas: en una partida online cuentan los ticks, que son iguales en las dos PCs.
+        private static int GameClock => Online.Running ? Online.Tick * 1000 / 60 : Environment.TickCount;
 
         private static object KeyboardDev()
         {
@@ -260,6 +263,7 @@ namespace CrystalCoop
 
         private static object ResolveP2Device()
         {
+            if (Online.Running) return VP2;
             string c = Config.P2Control;
             if (c == "ninguno") return null;
             if (c == "teclado") return KeyboardDev();
@@ -283,6 +287,7 @@ namespace CrystalCoop
 
         private static bool P1Allows(object dev, object p2dev)
         {
+            if (Online.Running) return dev != p2dev;
             string c = Config.P1Control;
             if (c == "teclado") return TKeyboardDevice.IsInstanceOfType(dev);
             int n = PadNumber(c);
@@ -293,6 +298,7 @@ namespace CrystalCoop
         private static string DeviceLabel(object dev)
         {
             if (dev == null) return "no device";
+            if (IsVirtual(dev)) return "online";
             if (TKeyboardDevice.IsInstanceOfType(dev)) return "keyboard";
             return "gamepad " + ((int)(PlayerIndex)XI_playerIndex.GetValue(dev) + 1);
         }
@@ -366,8 +372,17 @@ namespace CrystalCoop
             try
             {
                 if (inputState != IM_Player1.GetValue(null)) return true;
-                if ((bool)IM_exclusive.GetValue(null)) return true;
-                if (S == null && Config.P1Control == "auto") return true;
+                if (Online.Running)
+                {
+                    // Lo que se aprieta ahora entra a la partida unos ticks después, en las dos PCs a la vez.
+                    Online.Net.SetMine(Online.Tick + Online.Delay, Capture(isEnabled));
+                    isEnabled = true;
+                }
+                else
+                {
+                    if ((bool)IM_exclusive.GetValue(null)) return true;
+                    if (S == null && Config.P1Control == "auto") return true;
+                }
 
                 object p2dev = S != null ? ResolveP2Device() : null;
                 bool inBattle = S != null && SceneActive("SceneBattle");
@@ -629,6 +644,9 @@ namespace CrystalCoop
 
                 int owner = BattleInputOwner();
                 if (S != null && owner > 0 && _battleCommandWindow != null) DrawTurnLabel(owner);
+
+                string online = OnlineLabel();
+                if (online != null) Text(FontSmall, online, 24, 16, Color.White);
             }
             catch (Exception e)
             {

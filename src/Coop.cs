@@ -168,6 +168,8 @@ namespace CrystalCoop
             InstallInteract(game, h);
             InstallScreen(game, h);
             InstallMounts(game, h);
+            InstallPredict(game, h);
+            InstallOnline(game, h);
             h.Patch(M(TInputManager, "RefreshState", TInputState, typeof(bool)),
                 prefix: new HarmonyMethod(typeof(Coop).GetMethod(nameof(RefreshState_Prefix), BindingFlags.Static | BindingFlags.NonPublic)));
         }
@@ -203,7 +205,8 @@ namespace CrystalCoop
         }
 
         private static bool StartDown(object dev) =>
-            TXInput.IsInstanceOfType(dev)
+            IsVirtual(dev) ? (FrameOf(dev).Bits & Frame.StartDown) != 0
+            : TXInput.IsInstanceOfType(dev)
                 ? ((GamePadState)XI_currentState.GetValue(dev)).IsButtonDown(Buttons.Start)
                 : ((KeyboardState)KB_currentState.GetValue(dev)).IsKeyDown(Keys.Escape);
 
@@ -247,7 +250,7 @@ namespace CrystalCoop
 
                 if (S == null || S.Field != __instance || S.World != world) Create(__instance, world, p1e);
                 State s = S;
-                s.LastUpdateTick = Environment.TickCount;
+                s.LastUpdateTick = GameClock;
 
                 CheckNpcMount(s, p1);
 

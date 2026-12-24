@@ -15,7 +15,9 @@ namespace CrystalCoop
         private static int Main(string[] args)
         {
             string dir = AppDomain.CurrentDomain.BaseDirectory;
-            Log.Init(Path.Combine(dir, "CrystalCoop.log"));
+            // CrystalCoopOnline.exe usa su propio registro y configuración: no toca los de la versión sin conexión.
+            string self = typeof(Launcher).Assembly.GetName().Name;
+            Log.Init(Path.Combine(dir, self + ".log"));
             Log.Write("CrystalCoop " + typeof(Launcher).Assembly.GetName().Version + " iniciando en " + dir);
 
             // Si se lanza fuera de Steam, evita que Steam reinicie el .exe original (sin el mod).
@@ -43,17 +45,23 @@ namespace CrystalCoop
                 game = Assembly.LoadFrom(gamePath);
             }
 
-            Config.Load(Path.Combine(dir, "CrystalCoop.ini"));
+            string ini = Path.Combine(dir, self + ".ini");
+            if (!File.Exists(ini) && File.Exists(Path.Combine(dir, "CrystalCoop.ini"))) Config.Load(Path.Combine(dir, "CrystalCoop.ini"));
+            Config.Load(ini);
+            if (!OnlineDialog.Ask()) { Log.Write("Cancelado en la ventana de conexión."); return 0; }
             if (Config.Enabled)
             {
                 try
                 {
                     Coop.Install(game);
                     Log.Write("Parches de co-op aplicados.");
+                    if (Online.As != Online.Role.Off) Coop.Connect(Config.Address, Config.Port);
                 }
                 catch (Exception e)
                 {
-                    Log.Write("Error aplicando parches. El juego arranca sin co-op.\n" + e);
+                    Log.Write("Error aplicando parches.\n" + e);
+                    // Con los parches a medias, el modo online podría escribir en los saves normales.
+                    if (Online.As != Online.Role.Off) { OnlineDialog.Fail(e.Message); return 1; }
                 }
             }
             else
@@ -72,6 +80,7 @@ namespace CrystalCoop
                 Log.Write("El juego terminó con un error:\n" + e.InnerException);
                 return 2;
             }
+            Online.Net?.Dispose();
             Log.Write("El juego se cerró normalmente.");
             return 0;
         }
@@ -113,6 +122,19 @@ namespace CrystalCoop
         public static string P1Map = "";
         public static string P2Map = "";
         public static float TetherDistance = 14f;
+        // Online
+        public static string Address = "";
+        public static int Port = 47800;
+        public static int InputDelay = 0; // 0 = según el ping
+        private static bool _borrowed;    // el reparto y la distancia son los del anfitrión: no se guardan
+
+        public static void SetShared(float tether, string p1, string p2)
+        {
+            _borrowed = true;
+            TetherDistance = tether;
+            P1Members = SplitNames(p1);
+            P2Members = SplitNames(p2);
+        }
 
         public static void Load(string path)
         {
@@ -137,6 +159,9 @@ namespace CrystalCoop
                     case "p2members": P2Members = SplitNames(val); break;
                     case "p1map": P1Map = val; break;
                     case "p2map": P2Map = val; break;
+                    case "address": Address = val; break;
+                    case "port": if (int.TryParse(val, out int port) && port > 0 && port < 65536) Port = port; break;
+                    case "inputdelay": if (int.TryParse(val, out int delay) && delay >= 0 && delay <= 30) InputDelay = delay; break;
                     case "tetherdistance":
                         if (float.TryParse(val, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float d) && d > 2f)
                             TetherDistance = d;
@@ -148,7 +173,7 @@ namespace CrystalCoop
 
         public static void Save()
         {
-            if (Path == null) return;
+            if (Path == null || _borrowed) return;
             try
             {
                 System.IO.File.WriteAllText(Path,
@@ -164,7 +189,11 @@ namespace CrystalCoop
                     "P1Map=" + P1Map + "\r\n" +
                     "P2Map=" + P2Map + "\r\n" +
                     "; Distancia máxima (en bloques) antes de que el P2 vuelva al lado del P1.\r\n" +
-                    "TetherDistance=" + TetherDistance.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\r\n");
+                    "TetherDistance=" + TetherDistance.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\r\n" +
+                    "; Online: dirección del anfitrión, puerto UDP y demora de entradas en ticks (0 = según el ping).\r\n" +
+                    "Address=" + Address + "\r\n" +
+                    "Port=" + Port + "\r\n" +
+                    "InputDelay=" + InputDelay + "\r\n");
             }
             catch (Exception e) { Log.Write("No pude guardar CrystalCoop.ini: " + e.Message); }
         }
