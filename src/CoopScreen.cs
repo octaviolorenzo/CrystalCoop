@@ -20,7 +20,7 @@ namespace CrystalCoop
         private static readonly string[] P2ControlOptions = { "auto", "teclado", "1", "2", "3", "4", "ninguno" };
 
         private static Type TKeyboardDevice, TWindowBase, TMenu, TMenuItemHeader, TWindowFieldMenu, TWindowMemberSelect;
-        private static FieldInfo G_Pixel, G_ResWidth, LH_ContentLoaded, BB_Name, BB_Turn, Turn_State;
+        private static FieldInfo G_Pixel, G_ResWidth, LH_ContentLoaded, BB_Name, BB_Turn, BB_Stats, Stats_Special, Turn_State;
         private static FieldInfo WB_State, WB_x, WB_y, WB_width, WB_visibility, WB_Menu, Menu_Skin, Menu_Items, Skin_LineHeight, Skin_LineSpacing, MIB_OffsetY;
         private static FieldInfo WFM_memberSelect, WFM_commandSelect, SS_SceneManager, Scene_State, Scene_WindowManager;
         private static PropertyInfo Menu_SelectedIndex;
@@ -67,6 +67,8 @@ namespace CrystalCoop
             LH_ContentLoaded = F(T("Sang.Common.LoadingHelper"), "ContentLoaded");
             BB_Name = F(tBattlerBase, "Name");
             BB_Turn = F(tBattlerBase, "Turn");
+            BB_Stats = F(tBattlerBase, "Stats");
+            Stats_Special = F(T("Sang.Battle.BattlerStats"), "AppearanceSpecialOverride");
             Turn_State = F(tTurn, "State");
             WB_State = F(TWindowBase, "State");
             WB_x = F(TWindowBase, "_x");
@@ -185,40 +187,49 @@ namespace CrystalCoop
         private static bool Present(object m) => m != null && (bool)BM_IsPresent.GetValue(m);
 
         // En el mapa cada jugador muestra su primer personaje según el orden del grupo (vivo si hay).
+        // Como en el juego, uno vivo con un ítem que transforma (Tuxedo: pingüino) tiene prioridad, pero solo entre los suyos.
         private static object MapMemberOf(int player, object exclude = null)
         {
             Array members = PartyMembers();
             if (members == null) return null;
             foreach (object m in members)
-                if (Present(m) && m != exclude && OwnerOf(m) == player && (bool)BM_IsAlive.GetValue(m)) return m;
+                if (Present(m) && m != exclude && OwnerOf(m) == player && Alive(m) && SpecialAppearance(m) > 0) return m;
+            foreach (object m in members)
+                if (Present(m) && m != exclude && OwnerOf(m) == player && Alive(m)) return m;
             foreach (object m in members)
                 if (Present(m) && m != exclude && OwnerOf(m) == player) return m;
             return null;
         }
 
-        private static int SpecialAppearance(object member)
+        private static bool Alive(object m) => (bool)BM_IsAlive.GetValue(m);
+
+        // Para un jugador sin personajes propios: uno del otro que no se esté mostrando, mejor si no está transformado.
+        private static object BorrowedMember(object shown)
         {
-            try
-            {
-                object stats = Traverse.Create(member).Field("Stats").GetValue();
-                if (stats == null) return 0;
-                object v = Traverse.Create(stats).Field("AppearanceSpecialOverride").GetValue()
-                           ?? Traverse.Create(stats).Property("AppearanceSpecialOverride").GetValue();
-                return v is int i ? i : 0;
-            }
-            catch { return 0; }
+            Array members = PartyMembers();
+            if (members == null) return null;
+            foreach (object m in members)
+                if (Present(m) && m != shown && Alive(m) && SpecialAppearance(m) == 0) return m;
+            foreach (object m in members)
+                if (Present(m) && m != shown && Alive(m)) return m;
+            return null;
         }
 
-        // P1 en el mapa: su personaje elegido, salvo transformaciones especiales del juego.
+        // 0 = normal; 1 = pingüino, 2 = quintar (los únicos que dibuja el juego).
+        private static int SpecialAppearance(object member)
+        {
+            object stats = BB_Stats.GetValue(member);
+            return stats == null ? 0 : (int)Stats_Special.GetValue(stats);
+        }
+
+        // El juego muestra al primer transformado de todo el grupo, sea de quien sea: acá el P1 vuelve a mostrar uno suyo.
         private static void RefreshVisibleMember_Postfix(object __instance)
         {
             State s = S;
             if (s != null && s.Player2 == __instance) return;
             try
             {
-                object current = P_member.GetValue(__instance);
-                if (current != null && SpecialAppearance(current) > 0) return;
-                object chosen = MapMemberOf(1);
+                object chosen = MapMemberOf(1) ?? BorrowedMember(MapMemberOf(2));
                 if (chosen != null) P_member.SetValue(__instance, chosen);
             }
             catch (Exception e) { LogOnce(e); }
@@ -227,14 +238,7 @@ namespace CrystalCoop
         private static void SetP2Appearance(State s, object p1)
         {
             object shown = P_member.GetValue(p1);
-            object pick = MapMemberOf(2, shown);
-            if (pick == null)
-            {
-                Array members = PartyMembers();
-                foreach (object m in members)
-                    if (Present(m) && m != shown && (bool)BM_IsAlive.GetValue(m)) { pick = m; break; }
-                pick = pick ?? shown ?? members.GetValue(0);
-            }
+            object pick = MapMemberOf(2, shown) ?? BorrowedMember(shown) ?? shown ?? PartyMembers().GetValue(0);
             P_member.SetValue(s.Player2, pick);
         }
 

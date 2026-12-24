@@ -23,12 +23,12 @@ Para desinstalarlo, borrá esa línea de las opciones de lanzamiento.
   (en teclado: F, Q, E y Tab). El mismo botón lo baja.
 - Solo se admiten mandos XInput (Xbox o compatibles).
 
-## Online (versión de prueba 0.9.0)
+## Online (versión de prueba 0.9.1)
 
 `CrystalCoopOnline.exe` va aparte de `CrystalCoop.exe`: tiene su propia configuración, su propio registro y sus propios saves.
 Cada jugador necesita su copia del juego, en la misma versión y con los mismos mods.
 
-1. Los dos descomprimen `CrystalCoopOnline-0.9.0.zip` al lado de `Crystal Project.exe` y ponen en las opciones de lanzamiento de Steam:
+1. Los dos descomprimen `CrystalCoopOnline-0.9.1.zip` al lado de `Crystal Project.exe` y ponen en las opciones de lanzamiento de Steam:
    ```
    "<carpeta del juego>\CrystalCoopOnline.exe" %command%
    ```
