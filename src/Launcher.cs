@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Reflection;
+using Microsoft.Xna.Framework.Input;
 
 namespace CrystalCoop
 {
@@ -114,6 +115,8 @@ namespace CrystalCoop
         public static string P1Map = "";
         public static string P2Map = "";
         public static float TetherDistance = 14f;
+        // Tecla del P1 para montar y bajarse del quintar de la flauta (None = sin tecla)
+        public static Keys QuintarKey = Keys.R;
 
         public static void Load(string path)
         {
@@ -139,13 +142,14 @@ namespace CrystalCoop
                     case "p2members": P2Members = SplitNames(val); break;
                     case "p1map": P1Map = val; break;
                     case "p2map": P2Map = val; break;
+                    case "quintarkey": QuintarKey = ParseKey(val); break;
                     case "tetherdistance":
                         if (float.TryParse(val, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float d) && d > 2f)
                             TetherDistance = d;
                         break;
                 }
             }
-            Log.Write("Config: CoopOn=" + CoopOn + " P1Control=" + P1Control + " P2Control=" + P2Control + " P1=" + string.Join("|", P1Members) + " P2=" + string.Join("|", P2Members) + " P1Map=" + P1Map + " P2Map=" + P2Map);
+            Log.Write("Config: CoopOn=" + CoopOn + " P1Control=" + P1Control + " P2Control=" + P2Control + " P1=" + string.Join("|", P1Members) + " P2=" + string.Join("|", P2Members) + " P1Map=" + P1Map + " P2Map=" + P2Map + " QuintarKey=" + QuintarKey);
         }
 
         public static void Save()
@@ -169,9 +173,17 @@ namespace CrystalCoop
                     "P1Map=" + P1Map + "\r\n" +
                     "P2Map=" + P2Map + "\r\n" +
                     "; Distancia máxima (en bloques) antes de que el P2 vuelva al lado del P1.\r\n" +
-                    "TetherDistance=" + TetherDistance.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\r\n");
+                    "TetherDistance=" + TetherDistance.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\r\n" +
+                    "; Tecla para montar y bajarse del quintar de la flauta. Una letra, un número u otra tecla (None = sin tecla).\r\n" +
+                    "QuintarKey=" + QuintarKey + "\r\n");
             }
             catch (Exception e) { Log.Write("No pude guardar CrystalCoop.ini: " + e.Message); }
+        }
+
+        private static Keys ParseKey(string v)
+        {
+            if (v.Length == 1 && char.IsDigit(v[0])) v = "D" + v;
+            return Enum.TryParse(v, true, out Keys k) && Enum.IsDefined(typeof(Keys), k) ? k : Keys.R;
         }
 
         private static List<string> SplitNames(string v)

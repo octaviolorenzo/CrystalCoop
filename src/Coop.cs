@@ -169,6 +169,7 @@ namespace CrystalCoop
             InstallScreen(game, h);
             InstallMounts(game, h);
             InstallToggle();
+            InstallShortcut(game, h);
             h.Patch(M(TInputManager, "RefreshState", TInputState, typeof(bool)),
                 prefix: new HarmonyMethod(typeof(Coop).GetMethod(nameof(RefreshState_Prefix), BindingFlags.Static | BindingFlags.NonPublic)));
         }
@@ -180,6 +181,7 @@ namespace CrystalCoop
             // El título reutiliza el mismo VoxelField que el juego (en modo observador),
             // así que la marca se actualiza en cada SetupAsync.
             ObserverFields.Remove(__instance);
+            _quickUseOpen = false;
             if (observerMode)
             {
                 ObserverFields.Add(__instance, null);
@@ -212,6 +214,7 @@ namespace CrystalCoop
 
         private static void UpdateInput_Postfix(object __instance, object inputState)
         {
+            Guard(() => UpdateQuintarKey(__instance, inputState));
             State s = S;
             if (s == null || s.Field != __instance) return;
             Guard(() =>

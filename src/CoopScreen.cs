@@ -382,7 +382,8 @@ namespace CrystalCoop
                 bool p2Turn = owner == 2;
                 // Los dos manejan la interfaz si el P1 no puede caminar (diálogo, tienda, menú)
                 // o si en combate nadie está eligiendo acción (mensajes, resultados).
-                bool shareUi = S != null && p2dev != null && (inBattle ? owner == 0 : !S.FieldFree);
+                // El menú de uso rápido es solo del P1.
+                bool shareUi = S != null && p2dev != null && (inBattle ? owner == 0 : !S.FieldFree && !_quickUseOpen);
 
                 IS_Clear.Invoke(inputState, null);
                 if (!isEnabled) return false;

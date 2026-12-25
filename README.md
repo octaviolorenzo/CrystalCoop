@@ -22,6 +22,8 @@ Para desinstalarlo, borrá esa línea de las opciones de lanzamiento.
 - Si el P1 monta un animal que da un NPC (rentado), el P2 monta el mismo. Termina para los dos cuando el P1 se baja.
 - Monturas propias del P2, si el grupo tiene el instrumento: **X** quintar, **LB** íbice, **RB** búho, **Back** salmón
   (en teclado: F, Q, E y Tab). El mismo botón lo baja.
+- **R** en el teclado: el P1 monta el quintar de la flauta (Quintar Flute) y se baja, sin abrir el menú. Se cambia con `QuintarKey` en `CrystalCoop.ini`.
+- El menú de uso rápido (F) lo maneja solo el P1.
 - Solo se admiten mandos XInput (Xbox o compatibles).
 
 ## Compilar

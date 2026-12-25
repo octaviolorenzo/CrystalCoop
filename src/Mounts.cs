@@ -133,16 +133,18 @@ namespace CrystalCoop
 
         // ---------------- monturas de NPCs ----------------
 
-        private static void AnonymousAction_Prefix(object __instance, object anonymousType, out int __state)
+        private static void AnonymousAction_Prefix(object __instance, object anonymousType, int anonymousParam3, out int __state)
         {
             __state = -1;
+            if (AnonOpenQuickUse.Equals(anonymousType)) _quickUseOpen = true;
             State s = S;
             if (s == null || !AnonSetMount.Equals(anonymousType)) return;
             try
             {
                 object p1 = EA_player.GetValue(__instance);
                 if (p1 != VF_player.GetValue(s.Field)) return;
-                // Los instrumentos y "Desmontar" del menú son solo del P1.
+                // Los instrumentos, la tecla rápida y "Desmontar" del menú son solo del P1.
+                if (anonymousParam3 == P1_SHORTCUT) return;
                 if ((bool)MS_SetMountTypeFlag.GetValue(SS_MenuState.GetValue(null))) return;
                 __state = MountOf(p1);
             }
