@@ -214,7 +214,7 @@ namespace CrystalCoop
 
         private static void UpdateInput_Postfix(object __instance, object inputState)
         {
-            Guard(() => UpdateQuintarKey(__instance, inputState));
+            Guard(() => UpdateMountKeys(__instance, inputState));
             State s = S;
             if (s == null || s.Field != __instance) return;
             Guard(() =>

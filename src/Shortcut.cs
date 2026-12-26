@@ -6,8 +6,9 @@ using Microsoft.Xna.Framework.Input;
 
 namespace CrystalCoop
 {
-    // - Tecla rápida del P1 para el quintar de la flauta (Quintar Flute): hace lo mismo que elegirla
-    //   en el menú de uso rápido (F), sin abrirlo. La misma tecla lo baja. Funciona también con el co-op apagado.
+    // - Teclas rápidas del P1 para el quintar de la flauta (Quintar Flute) y el íbice de la campana (Ibek Bell):
+    //   hacen lo mismo que elegir el instrumento en el menú de uso rápido (F), sin abrirlo.
+    //   La misma tecla lo baja. Funcionan también con el co-op apagado.
     // - El menú de uso rápido lo maneja solo el P1.
     internal static partial class Coop
     {
@@ -18,7 +19,7 @@ namespace CrystalCoop
         private static FieldInfo SS_ControlsData, CD_KeyboardMapping, MS_IsActive;
         private static MethodInfo EAP_QueueAnonymous;
         private static object AnonOpenQuickUse;
-        private static int _fluteMount;
+        private static int _fluteMount, _bellMount;
         private static bool _quickUseOpen;    // el P1 abrió el menú de uso rápido y todavía no lo cerró
         private static Keys _conflictLogged;
 
@@ -32,6 +33,7 @@ namespace CrystalCoop
             EAP_QueueAnonymous = M(TEap, "QueueAnonymousAction", tAnon, typeof(int), typeof(int), typeof(int), typeof(int));
             AnonOpenQuickUse = Enum.Parse(tAnon, "OpenQuickUse");
             _fluteMount = Convert.ToInt32(Enum.Parse(TMountType, "QuintarDefault"));
+            _bellMount = Convert.ToInt32(Enum.Parse(TMountType, "IbekDefault"));
             h.Patch(M(TEntityAction, "ProcessWait"), prefix: HM(nameof(ProcessWait_Prefix)));
         }
 
@@ -45,12 +47,17 @@ namespace CrystalCoop
             Guard(() => { if (!(bool)MS_IsActive.GetValue(SS_MenuState.GetValue(null))) _quickUseOpen = false; });
         }
 
-        // ---------------- tecla rápida del quintar ----------------
+        // ---------------- teclas rápidas de monturas ----------------
 
         // Se llama una vez por frame, después de que el juego procesó los controles del mapa.
-        private static void UpdateQuintarKey(object field, object inputState)
+        private static void UpdateMountKeys(object field, object inputState)
         {
-            Keys key = Config.QuintarKey;
+            UpdateMountKey(field, inputState, Config.QuintarKey, _fluteMount);
+            UpdateMountKey(field, inputState, Config.IbekKey, _bellMount);
+        }
+
+        private static void UpdateMountKey(object field, object inputState, Keys key, int mount)
+        {
             if (key == Keys.None || field != _field || inputState == IM_BLANK.GetValue(null)) return;
             object kb = KeyboardDev();
             if (kb == null || !((KeyboardState)KB_currentState.GetValue(kb)).IsKeyDown(key)
@@ -61,8 +68,8 @@ namespace CrystalCoop
             if ((bool)EAP_IsBusy.GetValue(eap)) return;
 
             int target;
-            if (MountOf(VF_player.GetValue(field)) == _fluteMount && !(bool)P_sIsRiding.GetValue(null)) target = 0;
-            else if (HasFlute()) target = _fluteMount;
+            if (MountOf(VF_player.GetValue(field)) == mount && !(bool)P_sIsRiding.GetValue(null)) target = 0;
+            else if (HasInstrument(mount)) target = mount;
             else { Sound(CueDisabled); return; }
             EAP_QueueAnonymous.Invoke(eap, new[] { AnonSetMount, target, MOUNT_SOUND_AND_DISMOUNT_EVENTS, P1_SHORTCUT, 0 });
         }
@@ -75,12 +82,12 @@ namespace CrystalCoop
             if (used && _conflictLogged != key)
             {
                 _conflictLogged = key;
-                Log.Write("La tecla rápida del quintar (" + key + ") ya se usa para otra cosa. Cambiá QuintarKey en CrystalCoop.ini.");
+                Log.Write("La tecla rápida " + key + " ya se usa para otra cosa. Cambiá QuintarKey o IbekKey en CrystalCoop.ini.");
             }
             return used;
         }
 
-        private static bool HasFlute()
+        private static bool HasInstrument(int mount)
         {
             object data = SS_DataManager.GetValue(null);
             object owned = Party_Items.GetValue(SS_Party.GetValue(null));
@@ -90,7 +97,7 @@ namespace CrystalCoop
                 if (item == null || !(Item_AbilityID.GetValue(item) is int id)) continue;
                 object ability = abilities.GetValue(id);
                 if (ability == null || !(bool)HA_ContainsTag.Invoke(null, new[] { ability, TagSetMount })) continue;
-                if ((int)HA_GetTagValue1.Invoke(null, new[] { ability, TagSetMount }) != _fluteMount) continue;
+                if ((int)HA_GetTagValue1.Invoke(null, new[] { ability, TagSetMount }) != mount) continue;
                 if ((int)Items_Quantity.Invoke(owned, new[] { item }) > 0 && (bool)HI_CanUse.Invoke(null, new[] { item, ability })) return true;
             }
             return false;
