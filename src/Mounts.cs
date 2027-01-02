@@ -137,6 +137,8 @@ namespace CrystalCoop
         {
             __state = -1;
             if (AnonOpenQuickUse.Equals(anonymousType)) _quickUseOpen = true;
+            if (anonymousParam3 == P1_SHORTCUT_OCARINA && AnonSetMount.Equals(anonymousType))
+                Guard(() => MS_SetMountIsMyQuintar.SetValue(SS_MenuState.GetValue(null), true));
             State s = S;
             if (s == null || !AnonSetMount.Equals(anonymousType)) return;
             try
@@ -144,7 +146,7 @@ namespace CrystalCoop
                 object p1 = EA_player.GetValue(__instance);
                 if (p1 != VF_player.GetValue(s.Field)) return;
                 // Los instrumentos, la tecla rápida y "Desmontar" del menú son solo del P1.
-                if (anonymousParam3 == P1_SHORTCUT) return;
+                if (anonymousParam3 == P1_SHORTCUT || anonymousParam3 == P1_SHORTCUT_OCARINA) return;
                 if ((bool)MS_SetMountTypeFlag.GetValue(SS_MenuState.GetValue(null))) return;
                 __state = MountOf(p1);
             }

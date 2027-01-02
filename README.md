@@ -24,6 +24,8 @@ Para desinstalarlo, borrá esa línea de las opciones de lanzamiento.
   (en teclado: F, Q, E y Tab). El mismo botón lo baja.
 - **R** en el teclado: el P1 monta el quintar de la flauta (Quintar Flute) y se baja, sin abrir el menú. Se cambia con `QuintarKey` en `CrystalCoop.ini`.
 - **F1** en el teclado: lo mismo con el íbice de la campana (Ibek Bell). Se cambia con `IbekKey`.
+- **F2**: lo mismo con el búho del tambor (Owl Drum). Se cambia con `OwlKey`.
+- **F3**: lo mismo con el quintar dorado del grupo, si ya nació y tienen la Quintar Ocarina. Se cambia con `GoldQuintarKey`.
 - El menú de uso rápido (F) lo maneja solo el P1.
 - Solo se admiten mandos XInput (Xbox o compatibles).
 

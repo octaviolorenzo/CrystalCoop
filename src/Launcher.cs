@@ -119,6 +119,9 @@ namespace CrystalCoop
         public static Keys QuintarKey = Keys.R;
         // Lo mismo para el íbice de la campana
         public static Keys IbekKey = Keys.F1;
+        // Para el búho del tambor y para el quintar dorado
+        public static Keys OwlKey = Keys.F2;
+        public static Keys GoldQuintarKey = Keys.F3;
 
         public static void Load(string path)
         {
@@ -146,13 +149,15 @@ namespace CrystalCoop
                     case "p2map": P2Map = val; break;
                     case "quintarkey": QuintarKey = ParseKey(val, Keys.R); break;
                     case "ibekkey": IbekKey = ParseKey(val, Keys.F1); break;
+                    case "owlkey": OwlKey = ParseKey(val, Keys.F2); break;
+                    case "goldquintarkey": GoldQuintarKey = ParseKey(val, Keys.F3); break;
                     case "tetherdistance":
                         if (float.TryParse(val, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float d) && d > 2f)
                             TetherDistance = d;
                         break;
                 }
             }
-            Log.Write("Config: CoopOn=" + CoopOn + " P1Control=" + P1Control + " P2Control=" + P2Control + " P1=" + string.Join("|", P1Members) + " P2=" + string.Join("|", P2Members) + " P1Map=" + P1Map + " P2Map=" + P2Map + " QuintarKey=" + QuintarKey + " IbekKey=" + IbekKey);
+            Log.Write("Config: CoopOn=" + CoopOn + " P1Control=" + P1Control + " P2Control=" + P2Control + " P1=" + string.Join("|", P1Members) + " P2=" + string.Join("|", P2Members) + " P1Map=" + P1Map + " P2Map=" + P2Map + " QuintarKey=" + QuintarKey + " IbekKey=" + IbekKey + " OwlKey=" + OwlKey + " GoldQuintarKey=" + GoldQuintarKey);
         }
 
         public static void Save()
@@ -180,7 +185,11 @@ namespace CrystalCoop
                     "; Tecla para montar y bajarse del quintar de la flauta. Una letra, un número u otra tecla (None = sin tecla).\r\n" +
                     "QuintarKey=" + QuintarKey + "\r\n" +
                     "; Lo mismo para el íbice de la campana (Ibek Bell).\r\n" +
-                    "IbekKey=" + IbekKey + "\r\n");
+                    "IbekKey=" + IbekKey + "\r\n" +
+                    "; Lo mismo para el búho del tambor (Owl Drum).\r\n" +
+                    "OwlKey=" + OwlKey + "\r\n" +
+                    "; Lo mismo para el quintar dorado criado por el grupo (hace falta la Quintar Ocarina).\r\n" +
+                    "GoldQuintarKey=" + GoldQuintarKey + "\r\n");
             }
             catch (Exception e) { Log.Write("No pude guardar CrystalCoop.ini: " + e.Message); }
         }
